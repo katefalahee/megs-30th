@@ -1078,6 +1078,8 @@ body.touch .linkish{min-height:var(--tap); display:inline-flex; align-items:cent
 .upnext .jrow{grid-template-columns:2rem minmax(0, 1fr)}
 .upnext .jtext{font-size:1.35rem}
 .upnext .empty{font-family:var(--font-pen); color:var(--pencil); font-size:1.3rem; padding:.4rem 0}
+.upnext .un-act{list-style:none; padding:.2rem 0 .4rem}
+.upnext .un-act .btn-tag{max-width:100%}
 
 /* finale */
 .finale{display:grid; justify-items:center; text-align:center; gap:1.4rem; width:min(100%, 54rem)}
@@ -1266,6 +1268,29 @@ body.has-mini .env-stage{width:min(100%, 40rem, 96vh, calc((var(--sh) - 19.5rem 
 /* background music: players kept out of sight, with a small control */
 .yt-hidden{position:fixed; right:0; bottom:0; width:220px; height:220px; opacity:0; pointer-events:none; z-index:-1; overflow:hidden}
 .yt-hidden > div, .yt-hidden iframe{position:absolute; inset:0; width:100%; height:100%; border:0}
+/* full screen: hides the browser's tabs, address bar and bookmarks on a laptop, tablet or TV.
+   Only where the browser can do it (not iPhones), and not on narrow screens. */
+.fs-btn{position:fixed; z-index:26; bottom:calc(.8rem + env(safe-area-inset-bottom, 0px)); left:max(.8rem, env(safe-area-inset-left, 0px));
+  display:inline-flex; align-items:center; gap:.45rem; min-height:2.4rem; padding:0 .95rem 0 .75rem; border-radius:var(--r-pill);
+  border:1px solid rgba(244,234,216,.16); background:rgba(21,16,27,.72); color:var(--ink-soft); box-shadow:var(--shadow-1);
+  font:600 max(.8rem, var(--min-text))/1 var(--font-ui); letter-spacing:.01em; cursor:pointer; opacity:.8;
+  transition:opacity var(--t-press), background var(--t-press), color var(--t-press), transform var(--t-press) var(--ease)}
+.fs-btn:hover, .fs-btn:focus-visible{opacity:1; color:var(--ink); background:var(--room-3)}
+.fs-btn:active{transform:scale(.96)}
+.fs-btn:focus-visible{outline:2px solid var(--lamp); outline-offset:3px}
+.fs-btn.right{left:auto; right:max(.8rem, env(safe-area-inset-right, 0px))}
+.fs-btn svg{width:1.05rem; height:1.05rem; flex:none}
+.fs-btn .fs-out, .fs-btn.on .fs-in{display:none}
+.fs-btn.on .fs-out{display:block}
+/* words on the first screen; after that just the icon, with the words when the pointer is on it */
+body:not([data-view="gift"]) .fs-btn:not(:hover):not(:focus-visible), .fs-btn.on:not(:hover):not(:focus-visible){padding:0; width:2.4rem; justify-content:center}
+body:not([data-view="gift"]) .fs-btn:not(:hover):not(:focus-visible) .fs-txt, .fs-btn.on:not(:hover):not(:focus-visible) .fs-txt{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+/* in full screen it steps back to a faint icon until the pointer comes near */
+.fs-btn.on{opacity:.3}
+.fs-btn.on:hover, .fs-btn.on:focus-visible{opacity:1}
+/* laptops, desktops and TVs only: phones and tablets either can't do it or don't need it */
+body.touch .fs-btn{display:none}
+@media (max-width: 819px){ .fs-btn{display:none} }
 .music-chip{position:fixed; z-index:25; top:calc(.8rem + env(safe-area-inset-top, 0px)); right:max(.8rem, env(safe-area-inset-right, 0px));
   display:flex; align-items:center; gap:.6rem; max-width:calc(100vw - 1.6rem); padding:.4rem .45rem .4rem .85rem; border-radius:999px;
   background:rgba(33,26,41,.88); backdrop-filter:blur(8px); box-shadow:0 8px 20px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.08)}
@@ -1387,6 +1412,9 @@ body.hm-open{overflow:hidden}
 .lightbox{position:fixed; inset:0; z-index:65; display:grid; place-items:center; padding:max(1rem, 3vh) max(16px, 4vw);
   background:rgba(12,9,7,.84); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); cursor:zoom-out}
 .lb-inner{display:grid; justify-items:center; gap:1rem; max-height:100%}
+.lightbox, .homemovie{cursor:pointer}
+.lightbox .btn, .homemovie .btn, .hm-screen{cursor:auto}
+.lightbox .btn, .homemovie .btn{cursor:pointer}
 .lb-eyebrow{margin:0; color:var(--lamp); font-size:.7rem}
 .lb-eyebrow:empty{display:none}
 .lb-frame{position:relative; margin:0; background:#fbf7ee; padding:clamp(.6rem, 1.5vh, 1.1rem) clamp(.6rem, 1.5vh, 1.1rem) 0; max-width:min(92vw, 64rem);
@@ -2176,6 +2204,11 @@ body.touch .wm-key{height:2.9rem}
 </div>
 
 <div class="yt-hidden" aria-hidden="true"><div id="yt-wait"></div><div id="yt-bday"></div></div>
+<button class="fs-btn" type="button" id="btn-fs" hidden aria-label="Full screen">
+  <svg class="fs-in" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg class="fs-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <span class="fs-txt">Full screen</span>
+</button>
 <div class="music-chip" id="music-chip" hidden>
   <span class="mc-note" aria-hidden="true">♪</span>
   <span class="mc-text"><small id="mc-tip"></small><b id="mc-title"></b></span>
@@ -2737,6 +2770,7 @@ function render(st) {
   if (v === "check") renderCheckRows();
   updateMinibar();
   fitChip();
+  if (typeof placeFs === "function") { placeFs(); setTimeout(placeFs, 700); }
   focusDefault(v);
   if (v === "library" || v === "side") { fitView(); requestAnimationFrame(fitView); }
   if (v === "side") { sideRow(); requestAnimationFrame(sideRow); }
@@ -3525,12 +3559,21 @@ function endOfQueue() {
   if (nxt) {
     $("#ov-sideend-text").textContent = `That's the end of side ${s.letter}. Time for the next tape.`;
     setBtn($("#btn-flip"), "play", `Play side ${nxt.letter}`, `Flip the tape · ${nxt.label}`);
-    $("#btn-flip").onclick = () => { state.queue = sideQueue(nxt).slice(); state.pos = 0; state.kind = "side"; state.sideIndex = nxt.index; loadCurrent(); };
+    $("#btn-flip").onclick = () => flipTo(nxt);
     $("#ov-sideend").hidden = false;
     if (currentView === "player") $("#btn-flip").focus();
     else go("player");
     return;
   }
+  finishTape();
+}
+function flipTo(nxt) {
+  clearTimers();
+  state.queue = sideQueue(nxt).slice(); state.pos = 0; state.kind = "side"; state.sideIndex = nxt.index;
+  loadCurrent();
+}
+function finishTape() {
+  clearTimers();
   try { player && player.stopVideo(); } catch (e) {}
   state.queue = [];
   loadedSide = null;
@@ -3655,9 +3698,16 @@ function renderNowPlaying(t) {
   const rest = state.queue.slice(state.pos + 1, state.pos + 2).filter(u => !u.bonus);
   const teaser = state.queue[state.pos + 1] && state.queue[state.pos + 1].bonus;
   const lastSide = s === M.sides[M.sides.length - 1];
-  $("#upnext").innerHTML = teaser ? `<li class="empty">${lastSide ? "That's the last of the 30" : `That's the end of side ${esc(s.letter)}`}… or is it?</li>` : rest.length
+  const nextSide = state.kind === "side" ? M.sides[state.sideIndex + 1] : null;
+  const act = teaser ? "more" : rest.length ? "" : nextSide ? "flip" : "finish";
+  $("#upnext").innerHTML = (teaser ? `<li class="empty">${lastSide ? "That's the last of the 30" : `That's the end of side ${esc(s.letter)}`}… or is it?</li>` : rest.length
     ? rest.map((u, i) => trackRow(u, `data-pos="${state.pos + 1 + i}"`, false)).join("")
-    : `<li class="empty">${state.kind === "side" && M.sides[state.sideIndex + 1] ? `That's the last song on side ${esc(s.letter)}.` : "That's the last song on the tape."}</li>`;
+    : `<li class="empty">${nextSide ? `That's the last song on side ${esc(s.letter)}.` : "That's the last song on the tape."}</li>`) +
+    (act ? `<li class="un-act"><button class="btn ${act === "more" ? "btn-ghost icon-after" : "btn-tag"}" type="button" data-act="${act}"${act === "flip" ? ` style="--acc:${esc(nextSide.color)}"` : ""}></button></li>` : "");
+  const ab = $("#upnext [data-act]");
+  if (act === "more") setBtn(ab, "next", "Keep listening", "", true);
+  if (act === "flip") setBtn(ab, "play", `Play side ${nextSide.letter}`, `Next tape · ${nextSide.label}`);
+  if (act === "finish") setBtn(ab, "letter", "Finish the tape", "The end of the tape");
   const it = s.items || [];
   $("#crt-stickers").innerHTML = (it[0] ? sticker(it[0], "calc(100% - 4.6rem)", "38%", "4.2rem", 12, .1, "hide-small") : "") + (it[1] ? sticker(it[1], "-1.2rem", "calc(100% - 3.4rem)", "4rem", -10, .2, "hide-small") : "");
   $("#lcd-track").textContent = t.bonus ? "BONUS" : "TRK " + pad(t.no);
@@ -3668,6 +3718,14 @@ function renderNowPlaying(t) {
   document.title = `${t.title} · 30 Years of ${FULL}`;
 }
 $("#upnext").addEventListener("click", e => {
+  const a = e.target.closest("[data-act]");
+  if (a) {
+    sfx("click");
+    if (a.dataset.act === "more") { clearTimers(); state.pos++; loadCurrent(); }   // on to the hidden song
+    else if (a.dataset.act === "flip") { const n = M.sides[state.sideIndex + 1]; if (n) flipTo(n); }
+    else finishTape();
+    return;
+  }
   const b = e.target.closest(".jrow"); if (!b) return;
   state.pos = +b.dataset.pos;
   loadCurrent();
@@ -3787,6 +3845,51 @@ document.addEventListener("keydown", e => {
   f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
 }, true);
 
+/* ---------- full screen ---------- */
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+const FS_OK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+function syncFs() {
+  const on = !!fsEl(), b = $("#btn-fs");
+  b.classList.toggle("on", on);
+  b.setAttribute("aria-label", on ? "Leave full screen" : "Full screen");
+  b.querySelector(".fs-txt").textContent = on ? "Leave full screen" : "Full screen";
+  b.title = on ? "Leave full screen (Esc)" : "";
+}
+function toggleFs() {
+  const d = document.documentElement;
+  try {
+    if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else {
+      const r = (d.requestFullscreen || d.webkitRequestFullscreen).call(d, { navigationUI: "hide" });
+      if (r && r.catch) r.catch(() => {});
+    }
+  } catch (e) {}
+}
+// bottom left, unless something on this screen is in that corner: then bottom right
+function placeFs() {
+  const b = $("#btn-fs");
+  if (b.hidden || getComputedStyle(b).display === "none") return;
+  const v = document.querySelector(".view:not([hidden])");
+  if (!v) return;
+  const els = [...v.querySelectorAll("button, a, h1, h2, h3, p, li, img, figure, .spine"), $("#minibar")]
+    .filter(e => e && !e.hidden && (e.offsetParent !== null || e.id === "minibar") && getComputedStyle(e).visibility !== "hidden");
+  const hits = right => {
+    b.classList.toggle("right", right);
+    const r = b.getBoundingClientRect();
+    return els.some(e => { const q = e.getBoundingClientRect(); return q.width && q.height && q.left < r.right + 6 && q.right > r.left - 6 && q.top < r.bottom + 6 && q.bottom > r.top - 6; });
+  };
+  if (hits(false) && !hits(true)) return;
+  b.classList.remove("right");
+}
+if (FS_OK) {
+  $("#btn-fs").hidden = false;
+  window.addEventListener("resize", () => { clearTimeout(placeFs.t); placeFs.t = setTimeout(placeFs, 200); });
+  $("#btn-fs").addEventListener("click", () => { sfx("click"); toggleFs(); });
+  document.addEventListener("fullscreenchange", syncFs);
+  document.addEventListener("webkitfullscreenchange", syncFs);
+  syncFs();
+}
+
 /* ---------- remote control and keyboard ---------- */
 function focusables() {
   const lb = $("#lightbox"), hm = $("#homemovie");
@@ -3832,6 +3935,7 @@ function moveFocus(key) {
 document.addEventListener("keydown", e => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   const k = e.key;
+  if (k === "Escape" && fsEl()) return;   // in full screen, Escape just leaves full screen (the browser does that)
   const turn = /^(ArrowRight|PageDown|MediaTrackNext|MediaFastForward)$/.test(k) ? 1 : /^(ArrowLeft|PageUp|MediaTrackPrevious|MediaRewind)$/.test(k) ? -1 : 0;
   if (turn && !$("#lightbox").hidden && lbSet) { e.preventDefault(); lbStep(turn); return; }
   if (turn && currentView === "album" && $("#lightbox").hidden) { e.preventDefault(); alUser(turn); return; }
@@ -4528,6 +4632,8 @@ function closeHomeMovie() {
   return true;
 }
 $("#btn-hm-close").addEventListener("click", closeHomeMovie);
+// tapping anywhere outside the video and its button closes it, like the photos
+$("#homemovie").addEventListener("click", e => { if (!e.target.closest(".hm-screen, button, a")) closeHomeMovie(); });
 
 /* ---------- confetti ---------- */
 const cv = $("#confetti");
