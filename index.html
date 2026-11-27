@@ -294,7 +294,7 @@ window.MIXTAPE = {
           fact: "Co-written by Max Martin, the Swedish hitmaker behind ...Baby One More Time." },
         { title: "Everytime We Touch", artist: "Cascada", year: 2006, yt: "4G6QDNC4jPs",
           note: "Glow sticks up. Nobody in history has sung this one quietly.", // DRAFT
-          photo: "photos/holiday-steps.jpg", photoCaption: "Holiday mode, but the steps still have to get done",
+          photo: "photos/photo-booth.jpg", photoCaption: "Danced like it was 2006, then raided the photo booth",
           fact: "Cascada are German, and the chorus comes from a 1992 song by Scottish singer Maggie Reilly." },
         { title: "Fight for This Love", artist: "Cheryl Cole", year: 2009, yt: "4umc87T5UMs",
           note: "X Factor Sunday nights, then the whole routine from the video in the sitting room. We all wanted to be Cheryl.", // DRAFT
@@ -366,7 +366,7 @@ window.MIXTAPE = {
           fact: "The Limerick trio's second Irish number one, after Killeagh, which spent 17 weeks at the top." },
         { title: "Stop the Wedding!", artist: "Ashe", year: 2026, yt: "DLV8FpyxZPQ",
           note: "Thirty years down and the best bits are still to come. Happy birthday, Meg. I love you.", // DRAFT
-          photo: "photos/cousins-wedding.jpg", photoCaption: "Stop the wedding? Not before the wine",
+          photo: "photos/cousins-wedding.jpg", photoCaption: "Speak now or forever hold your Prosecco",
           fact: "Ashe got the idea on her own wedding day in 2025, thinking about how different it felt to her first wedding at 23. That first marriage gave her the hit that started her career, Moral of the Story." }
       ],
       bonus: { title: "I Drink Wine", artist: "Adele", year: 2021, yt: "jDvYDzFOK9A",
@@ -1182,6 +1182,7 @@ body.has-mini .env-stage{width:min(100%, 40rem, 96vh, calc((var(--sh) - 19.5rem 
 .lt-nav[hidden]{display:none}
 .lt-nav .al-count{margin:0; min-width:6.5rem; text-align:center}
 .card-actions{justify-content:center}
+.card-later{flex-basis:100%; margin:0 0 .15rem; text-align:center; text-wrap:balance; color:var(--ink-soft); font-family:var(--font-ui); font-size:max(.95rem, var(--min-text)); line-height:1.4}
 @media (prefers-reduced-motion: reduce){ .lt-flow{transition:none} }
 .cover{position:absolute; z-index:3; left:50%; top:0; width:50%; height:100%; transform-origin:0 50%; transform-style:preserve-3d; transition:transform 1.1s var(--ease)}
 .book.open .cover{transform:rotateY(-180deg)}
@@ -2085,7 +2086,9 @@ body.touch .wm-key{height:2.9rem}
         </div>
       </div>
       <div class="actions card-actions">
+        <p class="card-later" id="card-later" hidden>No rush. Open it now, or save it for later. It'll be waiting with your tapes.</p>
         <button class="btn btn-main" type="button" id="btn-card" data-autofocus data-icon="letter" data-cap="Break the seal">Open your card</button>
+        <button class="btn btn-ghost icon-after" type="button" id="btn-card-later" data-icon="next" hidden>Save it for later</button>
         <div class="lt-nav" id="lt-nav" hidden>
           <button class="btn btn-ghost" type="button" id="lt-prev" data-icon="prev">Back a page</button>
           <p class="al-count" id="lt-count" aria-live="polite"></p>
@@ -2692,7 +2695,12 @@ let cardOpened = false;
 const CARD_FRESH = PREVIEW || window.MIXTAPE_PREVIEW;   // previews always start with the card sealed
 try { cardOpened = !CARD_FRESH && localStorage.getItem(CARD_KEY) === "1"; } catch (e) {}
 function syncCardSeal() { $$("#view-library .btn-card").forEach(b => b.classList.toggle("sealed", !cardOpened)); }
-function markCardOpened() { cardOpened = true; if (!CARD_FRESH) { try { localStorage.setItem(CARD_KEY, "1"); } catch (e) {} } syncCardSeal(); }
+function markCardOpened() { cardOpened = true; if (!CARD_FRESH) { try { localStorage.setItem(CARD_KEY, "1"); } catch (e) {} } syncCardSeal(); syncEnding(); }
+// from the end of the tape: straight to the folded part if she's read the start, otherwise the sealed envelope
+function openEndCard() {
+  if (!cardOpened) { unfoldLetter(); go("card"); }
+  else go("card", letterOpen ? {} : { unfold: true });
+}
 function wasUnwrapped() { try { return localStorage.getItem(UNWRAP_KEY) === "1"; } catch (e) { return false; } }
 function startView() {
   if (CHECK) return "check";
@@ -2758,7 +2766,10 @@ function render(st) {
   if (v === "card") {
     setupCard();
     // opened from the end of the tape, the card's button leads back there, not to the rack
-    setBtn($("#btn-card-done"), cardFrom === "finale" ? "back" : "tapes", cardFrom === "finale" ? "Back" : "Back to your tapes", cardFrom === "finale" ? "End of tape" : "The rack");
+    const songs = M.sides.reduce((n, sd) => n + (sd.tracks || []).length, 0);
+    if (cardFrom === "finale") setBtn($("#btn-card-done"), "back", "Back", "End of tape");
+    else if (cardFrom === "album" || cardFrom === "gift") setBtn($("#btn-card-done"), "tapes", "On to your tapes", songs + " songs waiting");
+    else setBtn($("#btn-card-done"), "tapes", "Back to your tapes", "The rack");
     // from the end of the tape the card is already out of its envelope, open at the part she hasn't read
     if (st.unfold) { markCardOpened(); showOpenCard(); if (!unfoldLetter()) ltLayout(); }
   }
@@ -2910,9 +2921,10 @@ function unfoldLetter() {
 }
 $("#letter").addEventListener("click", e => { if (e.target.closest("#btn-unfold")) { primeAudio(); unfoldLetter(); $(ltPages > 1 ? "#lt-next" : "#btn-card-done").focus({ preventScroll: true }); } });
 function syncEnding() {
-  setBtn($("#btn-end-card"), "letter", letterOpen ? "Open your card" : "Unfold the rest of your card", letterOpen ? "From " + M.from : "For after the last song");
+  if (!cardOpened) setBtn($("#btn-end-card"), "letter", "Open your card", "Still in its envelope");
+  else setBtn($("#btn-end-card"), "letter", letterOpen ? "Open your card" : "Unfold the rest of your card", letterOpen ? "From " + M.from : "For after the last song");
 }
-$("#btn-end-card").addEventListener("click", () => go("card", letterOpen ? {} : { unfold: true }));
+$("#btn-end-card").addEventListener("click", openEndCard);
 $(".env-to").textContent = FULL;
 $(".env-pocket").insertAdjacentHTML("beforeend", `<span class="stamp">${HARP}<span>ÉIRE</span></span><span class="postmark">ÉIRE<br>${esc(M.birthday.slice(8, 10))} XII ${esc(M.birthday.slice(2, 4))}</span>`);
 // any photo inside the card can be taken out and looked at properly
@@ -2982,6 +2994,7 @@ window.addEventListener("resize", () => { if (currentView === "card") { clearTim
 if (document.fonts) document.fonts.ready.then(() => { if (currentView === "card") ltLayout(true); });
 // back to the tapes: the way she came if that was the rack, so the remote's Back button doesn't bring the card up again
 let cardFrom = null;
+$("#btn-card-later").addEventListener("click", () => { sfx("click"); go("library", { celebrate: true }, { replace: true }); });
 $("#btn-card-done").addEventListener("click", () => {
   if ((cardFrom === "library" || cardFrom === "finale") && history.state && history.state.depth > 0) history.back();
   else go("library", cardFrom === "album" || cardFrom === "gift" ? { celebrate: true } : {}, { replace: true });
@@ -2999,6 +3012,9 @@ function setupCard() {
   cardStage = "envelope";
   setBtn($("#btn-card"), "letter", "Open your card", "Break the seal");
   $("#btn-card").hidden = false;
+  // straight after the album, the first time: she can open it now or leave it sealed for later
+  const first = cardFrom === "album" || cardFrom === "gift";
+  $("#card-later").hidden = !first; $("#btn-card-later").hidden = !first;
   $("#btn-card-done").hidden = true;
   $("#btn-card-front").hidden = true;
   ltPage = 0; ltPages = 1; ltNav();
@@ -3006,6 +3022,7 @@ function setupCard() {
 // out of the envelope: the front of the card, closed (open = straight to the inside)
 function showBook(open) {
   $("#env-stage").hidden = true;
+  $("#card-later").hidden = true; $("#btn-card-later").hidden = true;
   $("#book-wrap").hidden = false;
   $("#book").classList.toggle("open", open);
   cardStage = open ? "open" : "cover";
@@ -3582,7 +3599,7 @@ function finishTape() {
   go("finale");
   // the first time the tape runs out, the folded half of her card opens itself after a beat
   clearTimeout(endCardTimer);
-  if (!letterOpen && M.letterOpensAtEnd !== false) endCardTimer = setTimeout(() => { if (currentView === "finale" && !letterOpen) go("card", { unfold: true }); }, 2200);
+  if ((!letterOpen || !cardOpened) && M.letterOpensAtEnd !== false) endCardTimer = setTimeout(() => { if (currentView === "finale" && (!letterOpen || !cardOpened)) openEndCard(); }, 2200);
 }
 let endCardTimer = 0;
 function showProblem(code) {
