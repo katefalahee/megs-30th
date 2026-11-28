@@ -185,6 +185,14 @@ window.MIXTAPE = {
   // Try both on a phone and keep the one you like.
   headlines: "serif",
 
+  // The opening: a flight from where she is ("away" below) to home, ending on a beating heart over Navan.
+  // "first visit" plays it the first time she opens the gift on or after her birthday; "every visit"; or "off".
+  // Add ?journey to the address to watch it again yourself.
+  journey: "first visit",
+  // Optional: a video to use instead of the live map, e.g. "videos/journey.mp4" made in Google Earth Studio.
+  // It should end looking straight down on Navan: the heart is drawn in the middle of the screen.
+  introVideo: "",
+
   // The two clocks on the opening screen, with live weather.
   home: { place: "Navan", tz: "Europe/Dublin", lat: 53.652, lon: -6.681 },
   away: { place: "Sydney", tz: "Australia/Sydney", lat: -33.869, lon: 151.209 },
@@ -1182,6 +1190,35 @@ body.has-mini .env-stage{width:min(100%, 40rem, 96vh, calc((var(--sh) - 19.5rem 
 .lt-nav[hidden]{display:none}
 .lt-nav .al-count{margin:0; min-width:6.5rem; text-align:center}
 .card-actions{justify-content:center}
+/* ---------- the journey: Sydney to Navan ---------- */
+#view-journey{position:fixed; inset:0; z-index:20; display:block; padding:0; min-height:0; overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 42%, #2a2040, #0b0812 72%)}
+.jy-map, .jy-video{position:absolute; inset:0; width:100%; height:100%}
+.jy-video{object-fit:cover; background:#000}
+.jy-map{opacity:0; transition:opacity 1.2s var(--ease)}
+.jy-map.ready{opacity:1}
+.jy-shade{position:absolute; left:0; right:0; bottom:0; height:40%; pointer-events:none; background:linear-gradient(rgba(11,8,18,0), rgba(11,8,18,.72))}
+.jy-cap{position:absolute; left:1rem; right:1rem; bottom:calc(13% + env(safe-area-inset-bottom, 0px)); margin:0; text-align:center; text-wrap:balance;
+  font-family:var(--font-head); font-weight:500; font-size:clamp(2rem, 7vw, 3.6rem); line-height:1.1; color:#fff8ec;
+  text-shadow:0 2px 22px rgba(0,0,0,.55); opacity:0; transform:translateY(.4rem); transition:opacity .9s var(--ease), transform .9s var(--ease); pointer-events:none}
+.jy-cap.on{opacity:1; transform:none}
+.jy-skip{position:absolute; z-index:3; top:calc(1rem + env(safe-area-inset-top, 0px)); right:max(1rem, env(safe-area-inset-right, 0px)); background:rgba(11,8,18,.55)}
+.jy-start{position:absolute; z-index:3; left:50%; top:50%; transform:translate(-50%, -50%)}
+/* the heart on home: it beats, with a ripple going out from it */
+.jy-pin{position:relative; width:3.4rem; height:3.4rem; pointer-events:none}
+.jy-pin.centred{position:absolute; z-index:2; left:50%; top:46%; margin:-1.7rem 0 0 -1.7rem}
+.jy-pin-in{position:absolute; inset:0; animation:jy-drop .8s var(--ease-spring) both}
+.jy-pin svg{position:relative; z-index:1; width:100%; height:100%; color:#e2334c; filter:drop-shadow(0 4px 10px rgba(120,0,20,.45)); animation:jy-beat 1.15s ease-in-out .8s infinite; transform-origin:50% 55%}
+.jy-ring{position:absolute; left:50%; top:52%; width:100%; height:100%; margin:-50% 0 0 -50%; border-radius:50%; border:2px solid rgba(226,51,76,.7); animation:jy-ring 2.3s ease-out .8s infinite; opacity:0}
+.jy-ring + .jy-ring{animation-delay:1.95s}
+.jy-label{position:absolute; top:calc(100% + .35rem); left:50%; transform:translateX(-50%); display:grid; justify-items:center; padding:.35rem .8rem .4rem; border-radius:.35rem;
+  background:var(--paper); color:var(--pen); box-shadow:var(--shadow-2); white-space:nowrap; line-height:1.05}
+.jy-label b{font-family:var(--font-head); font-weight:600; font-size:1.25rem}
+.jy-label small{font-family:var(--font-ui); font-weight:600; font-stretch:108%; font-size:max(.68rem, var(--min-text)); letter-spacing:.16em; text-transform:uppercase; color:var(--pen-red)}
+@keyframes jy-drop{from{transform:translateY(-2.5rem) scale(.4); opacity:0} to{transform:none; opacity:1}}
+@keyframes jy-beat{0%, 100%{transform:scale(1)} 14%{transform:scale(1.22)} 28%{transform:scale(1)} 42%{transform:scale(1.12)} 56%{transform:scale(1)}}
+@keyframes jy-ring{0%{transform:scale(.6); opacity:.85} 100%{transform:scale(3.2); opacity:0}}
+@media (prefers-reduced-motion: reduce){ .jy-pin svg, .jy-ring, .jy-pin-in{animation:none} .jy-ring{display:none} }
 .card-later{flex-basis:100%; margin:0 0 .15rem; text-align:center; text-wrap:balance; color:var(--ink-soft); font-family:var(--font-ui); font-size:max(.95rem, var(--min-text)); line-height:1.4}
 @media (prefers-reduced-motion: reduce){ .lt-flow{transition:none} }
 .cover{position:absolute; z-index:3; left:50%; top:0; width:50%; height:100%; transform-origin:0 50%; transform-style:preserve-3d; transition:transform 1.1s var(--ease)}
@@ -1841,6 +1878,15 @@ body.touch .wm-key{height:2.9rem}
 
 <main>
   <!-- The present: wrapped until her birthday, unwrapped on the day -->
+  <section class="view jy" id="view-journey" hidden aria-label="From Sydney to home">
+    <div class="jy-map" id="jy-map" aria-hidden="true"></div>
+    <video class="jy-video" id="jy-video" muted playsinline preload="auto" hidden aria-hidden="true"></video>
+    <div class="jy-shade" aria-hidden="true"></div>
+    <p class="jy-cap" id="jy-cap" aria-live="polite"></p>
+    <button class="btn btn-ghost icon-after jy-skip" type="button" id="btn-jy-skip" data-icon="next">Skip</button>
+    <button class="btn btn-main jy-start" type="button" id="btn-jy-start" data-icon="play" data-cap="From Sydney to home" hidden>Start</button>
+  </section>
+
   <section class="view" id="view-gift" hidden aria-labelledby="gift-h">
     <div class="gift-scene">
       <div class="gift-wrap">
@@ -2750,6 +2796,7 @@ function render(st) {
   let v = st.view;
   if (v === "player" && !state.queue.length) v = "library";
   if (v === "bonus" && !VOICES.length) v = "library";
+  if (v === "journey" && jy.done) v = startView();
   if (locked() && v !== "help") v = "gift";
   $$(".view").forEach(el => { el.hidden = el.id !== "view-" + v; });
   $("#view-player").toggleAttribute("inert", v !== "player");
@@ -2803,6 +2850,7 @@ function go(view, extra = {}, opts = {}) {
 function goBack() {
   if (closeLightbox()) return;
   if (closeHomeMovie()) return;
+  if (currentView === "journey") { endJourney(true); return; }
   if (currentView === "player" && state.queue.length) { backToSide(); return; }
   if (currentView === "side") { go("library"); return; }
   if (history.state && history.state.depth > 0) history.back();
@@ -4766,10 +4814,153 @@ $("#btn-check").addEventListener("click", async () => {
   $("#btn-check").disabled = false;
 });
 
+/* ---------- the journey: from wherever she is, across the world, to home ---------- */
+// A live map (MapLibre, with free OpenFreeMap tiles) flies from the "away" place to "home", or a video plays
+// instead if introVideo is set. If the map can't load, it quietly steps aside and the gift opens as normal.
+const JOURNEY_KEY = "megs-mixtape-journey-seen";
+const MAPLIBRE = "5.13.0";
+const JY_FROM = M.away || { place: "Sydney", lat: -33.869, lon: 151.209 }, JY_TO = M.home || { place: "Navan", lat: 53.652, lon: -6.681 };
+const PIN_HTML = `<div class="jy-pin-in"><span class="jy-ring"></span><span class="jy-ring"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span class="jy-label"><b>Home</b><small>${esc(JY_TO.place || "")}</small></span></div>`;
+let jy = { done: true, timers: [] };
+function wantJourney() {
+  if (CHECK || locked()) return false;
+  if (params.has("journey")) return true;
+  const mode = M.journey || "first visit";
+  if (mode === "off") return false;
+  if (window.MIXTAPE_PREVIEW && !M.introVideo) return false;   // the Claude preview can't reach the map service
+  if (mode === "every visit" || CARD_FRESH) return true;
+  try { return localStorage.getItem(JOURNEY_KEY) !== "1"; } catch (e) { return true; }
+}
+function jyLater(fn, ms) { const t = setTimeout(fn, ms); jy.timers.push(t); return t; }
+function jyCap(text) {
+  const c = $("#jy-cap");
+  c.classList.remove("on");
+  if (text) jyLater(() => { c.textContent = text; c.classList.add("on"); }, c.textContent ? 600 : 50);
+}
+function startJourney(next) {
+  jy = { done: false, ok: false, timers: [], map: null, next };
+  $("#jy-cap").textContent = ""; $("#jy-cap").classList.remove("on");
+  $("#btn-jy-start").hidden = true;
+  $$("#view-journey .jy-pin").forEach(p => p.remove());
+  const video = !!M.introVideo;
+  $("#jy-map").hidden = video; $("#jy-video").hidden = !video;
+  $("#jy-map").classList.remove("ready");
+  jyCap("From " + (JY_FROM.place || "Sydney") + "…");
+  video ? jyVideo() : jyMap();
+}
+function endJourney(seen) {
+  if (jy.done) return;
+  jy.done = true;
+  jy.timers.forEach(clearTimeout); jy.timers = [];
+  if (seen && !CARD_FRESH) { try { localStorage.setItem(JOURNEY_KEY, "1"); } catch (e) {} }
+  const view = $("#view-journey"), next = jy.next || startView();
+  const finish = () => {
+    try { jy.map && jy.map.remove(); } catch (e) {}
+    jy.map = null;
+    const v = $("#jy-video"); try { v.pause(); } catch (e) {} if (v.getAttribute("src")) { v.removeAttribute("src"); try { v.load(); } catch (e) {} }
+    go(next, { celebrate: next === "library" }, { replace: true });
+    view.getAnimations().forEach(a => a.cancel());
+  };
+  if (reduceMotion || !view.animate) finish();
+  else view.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 800, easing: "ease", fill: "forwards" }).onfinish = finish;
+}
+// the heart lands on home, the last words come up, and after a moment the gift opens
+function jyArrive(map) {
+  if (jy.done) return;
+  const el = document.createElement("div");
+  el.className = "jy-pin"; el.innerHTML = PIN_HTML;
+  if (map) new window.maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([+JY_TO.lon, +JY_TO.lat]).addTo(map);
+  else { el.classList.add("centred"); $("#view-journey").appendChild(el); }
+  jyCap("…to home.");
+  jyLater(() => endJourney(true), 4200);
+}
+function jyLoadScript(srcs) {
+  return new Promise((res, rej) => {
+    let i = 0;
+    const next = () => {
+      if (i >= srcs.length) return rej(new Error("map library"));
+      const sc = document.createElement("script");
+      sc.src = srcs[i++]; sc.async = true;
+      sc.onload = () => res(); sc.onerror = () => { sc.remove(); next(); };
+      document.head.appendChild(sc);
+    };
+    next();
+  });
+}
+async function jyMap() {
+  // if the map isn't showing within 8 seconds (no signal, service down), skip it; she can see it next visit
+  jyLater(() => { if (!jy.ok) endJourney(false); }, 8000);
+  try {
+    if (!window.maplibregl) {
+      const css = document.createElement("link");
+      css.rel = "stylesheet"; css.href = `https://cdn.jsdelivr.net/npm/maplibre-gl@${MAPLIBRE}/dist/maplibre-gl.css`;
+      document.head.appendChild(css);
+      await jyLoadScript([`https://cdn.jsdelivr.net/npm/maplibre-gl@${MAPLIBRE}/dist/maplibre-gl.js`, `https://unpkg.com/maplibre-gl@${MAPLIBRE}/dist/maplibre-gl.js`]);
+    }
+  } catch (e) { endJourney(false); return; }
+  if (jy.done) return;
+  const from = [+JY_FROM.lon, +JY_FROM.lat], to = [+JY_TO.lon, +JY_TO.lat];
+  let map;
+  try {
+    map = new window.maplibregl.Map({
+      container: "jy-map", style: M.journeyMapStyle || "https://tiles.openfreemap.org/styles/liberty",
+      center: from, zoom: 13.2, pitch: 50, bearing: -25, interactive: false, attributionControl: { compact: true }, fadeDuration: 0
+    });
+  } catch (e) { endJourney(false); return; }   // e.g. no WebGL
+  jy.map = map;
+  map.on("style.load", () => { try { map.setProjection({ type: "globe" }); } catch (e) {} });
+  map.once("load", () => {
+    if (jy.done) return;
+    jy.ok = true;
+    $("#jy-map").classList.add("ready");
+    let flying = false;
+    const fly = () => { if (flying || jy.done) return; flying = true; jyFly(map, to); };
+    map.once("idle", fly);
+    jyLater(fly, 3000);   // don't wait forever for the last few tiles
+  });
+}
+function jyFly(map, to) {
+  if (reduceMotion) { map.jumpTo({ center: to, zoom: 12.4, pitch: 45, bearing: 12 }); jyLater(() => jyArrive(map), 600); return; }
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  jyLater(() => {
+    map.easeTo({ zoom: 1.7, pitch: 0, bearing: 0, duration: 3400, easing: ease });                                   // up and away from the harbour
+    jyLater(() => jyCap(""), 1400);
+    jyLater(() => map.easeTo({ center: [to[0] - 4, to[1] - 6], zoom: 1.9, duration: 3800, easing: ease }), 3500);   // the world turns
+    jyLater(() => map.easeTo({ center: to, zoom: 12.4, pitch: 48, bearing: 12, duration: 4600, easing: ease }), 7400); // down to home
+    jyLater(() => jyArrive(map), 12100);
+  }, 1500);   // a moment over Sydney first
+}
+function jyVideo() {
+  const v = $("#jy-video");
+  jyLater(() => { if (!jy.ok) endJourney(false); }, 9000);
+  v.onplaying = () => { jy.ok = true; jyLater(() => jyCap(""), 2600); };
+  v.onended = () => jyArrive(null);
+  v.onerror = () => { if (!jy.ok) endJourney(false); };
+  v.src = M.introVideo; v.muted = true; v.playsInline = true;
+  const p = v.play();
+  // a phone in low-power mode won't start a video by itself: offer a button instead
+  if (p && p.catch) p.catch(() => { if (jy.done) return; jy.timers.forEach(clearTimeout); jy.timers = []; $("#btn-jy-start").hidden = false; });
+}
+$("#btn-jy-start").addEventListener("click", () => {
+  $("#btn-jy-start").hidden = true;
+  jyLater(() => { if (!jy.ok) endJourney(false); }, 9000);
+  $("#jy-video").play().catch(() => endJourney(false));
+});
+$("#btn-jy-skip").addEventListener("click", () => { sfx("click"); endJourney(true); });
+// at the very end, a tap anywhere carries on
+$("#view-journey").addEventListener("click", e => { if (!e.target.closest("button, a") && $("#view-journey .jy-pin")) endJourney(true); });
+
 /* ---------- start ---------- */
 const first = startView();
-try { history.replaceState({ view: first, depth: 0 }, ""); } catch (e) {}
-render({ view: first, celebrate: first === "library" });
+if (wantJourney()) {
+  try { history.replaceState({ view: "journey", depth: 0 }, ""); } catch (e) {}
+  jy = { done: false, timers: [], next: first };   // so the screen shows before the map starts
+  render({ view: "journey" });
+  startJourney(first);
+} else {
+  try { history.replaceState({ view: first, depth: 0 }, ""); } catch (e) {}
+  render({ view: first, celebrate: first === "library" });
+}
 if (!CHECK) loadApi().catch(() => {});
 })();
 </script>
